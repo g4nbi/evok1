@@ -40,7 +40,7 @@ export const catalog: Product[] = [
     service: 'Spotify Premium',
     category: 'Musik',
     short: 'Musik tanpa iklan, kapan saja.',
-    description: 'Pilih User Reguler untuk akses patungan atau User Host untuk akun Spotify yang disediakan Akunmu.',
+    description: 'Pilih User Reguler untuk akses patungan atau User Host untuk akun Spotify yang disediakan evok.',
     accent: 'SP',
     packages: [
       { name: 'User Reguler', price: 43300, cadence: 'per bulan', members: 3, access: 'Premium Group' },

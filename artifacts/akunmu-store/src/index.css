@@ -113,8 +113,8 @@
   .text-balance { text-wrap: balance; }
 }
 
-.akunmu-app { min-height: 100dvh; overflow-x: hidden; position: relative; }
-.akunmu-app::before {
+.evok-app { min-height: 100dvh; overflow-x: hidden; position: relative; }
+.evok-app::before {
   content: '';
   position: fixed;
   inset: 0;
