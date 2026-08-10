@@ -20,8 +20,6 @@ function App() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
-  useEffect(() => { if (selectedProduct) setSelectedPackageIndex(0); }, [selectedProduct]);
-
   const filteredCatalog = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return catalog.filter((product) => {
@@ -42,6 +40,19 @@ function App() {
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
   };
   const scrollToCatalog = () => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+  const openProductDetail = (product: Product) => {
+    const cheapestIndex = product.packages.reduce(
+      (lowestIndex, current, index, packages) => {
+        const lowest = packages[lowestIndex];
+        return (current.monthlyPrice ?? current.price) < (lowest.monthlyPrice ?? lowest.price)
+          ? index
+          : lowestIndex;
+      },
+      0,
+    );
+    setSelectedPackageIndex(cheapestIndex);
+    setSelectedProduct(product);
+  };
 
   return (
     <div className="evok-app">
@@ -73,18 +84,13 @@ function App() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-[1240px] px-5 py-14 lg:px-8 lg:py-20">
-          <div className="mb-6 flex items-end justify-between gap-6"><div><p className="font-mono-custom text-[10px] uppercase tracking-[.18em] text-[#ff8c52]">01 / Pilih layanan</p><h2 className="font-display mt-3 text-3xl font-bold tracking-[-.05em] text-[#fff3e5] sm:text-4xl">Cari yang kamu perlu.</h2></div><p className="hidden max-w-[260px] text-right text-[12px] leading-5 text-[#94867c] sm:block">Semua harga sudah dirangkum. Tidak ada kejutan di halaman terakhir.</p></div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">{[['NF', 'Netflix'], ['SP', 'Spotify'], ['CC', 'CapCut'], ['DH', 'Disney+'], ['AI', 'ChatGPT'], ['CV', 'Canva'], ['GM', 'Gemini'], ['A1', 'Apple One']].map(([mark, name]) => <button type="button" key={name} onClick={() => { setQuery(name === 'Disney+' ? 'Disney' : name); setActiveCategory('Semua'); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }); }} className="service-tile flex items-center gap-3 rounded-xl p-3 text-left" data-testid={`button-service-${name.toLowerCase().replace(/\W/g, '-')}`}><span className="service-icon">{mark}</span><span className="text-[12px] font-semibold text-[#e9d9cd]">{name}</span></button>)}</div>
-        </section>
-
         <section id="catalog" className="scroll-mt-20 border-y border-[#2d241f] bg-[#171311]">
           <div className="mx-auto max-w-[1240px] px-5 py-14 lg:px-8 lg:py-20">
             <div className="flex flex-col gap-7"><div className="flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><p className="font-mono-custom text-[10px] uppercase tracking-[.18em] text-[#ff8c52]">02 / Katalog lengkap</p><h2 className="font-display mt-3 text-3xl font-bold tracking-[-.05em] text-[#fff3e5] sm:text-4xl">Satu counter. Banyak kemungkinan.</h2></div><div className="relative w-full md:max-w-[320px]"><Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9d887b]" /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari Netflix, Canva, AI..." className="h-12 w-full rounded-xl border border-[#49362c] bg-[#211a16] pl-11 pr-4 text-[13px] text-[#fff3e5] outline-none transition-colors placeholder:text-[#7f6c61] focus:border-[#ff6b2b]" data-testid="input-search-products" /></div></div>
               <div className="flex items-center gap-2 overflow-x-auto pb-1"><button type="button" onClick={() => setShowMobileFilters(!showMobileFilters)} className="mr-1 flex shrink-0 items-center gap-2 rounded-lg border border-[#49362c] px-3 py-2 text-[12px] font-semibold text-[#cdbbae] md:hidden" data-testid="button-toggle-filters">Filter <span className="text-[#ff8c52]">{showMobileFilters ? '−' : '+'}</span></button><div className={`${showMobileFilters ? 'flex' : 'hidden'} flex-wrap gap-2 md:flex`}>{categories.map((category) => <button type="button" key={category} onClick={() => { setActiveCategory(category); setShowMobileFilters(false); }} className={`filter-chip shrink-0 rounded-lg border px-3.5 py-2 text-[12px] font-semibold ${activeCategory === category ? 'border-[#ff6b2b] bg-[#ff6b2b] text-[#1a120c]' : 'border-[#49362c] bg-transparent text-[#bba99c] hover:text-[#fff3e5]'}`} data-testid={`button-filter-${category.toLowerCase().replace(/\W/g, '-')}`}>{category} <span className={activeCategory === category ? 'text-[#6f2d13]' : 'text-[#78665c]'}>({getCategoryCount(category)})</span></button>)}</div></div>
               <div className="flex items-center justify-between border-b border-[#302720] pb-4 text-[12px] text-[#917f73]"><span data-testid="text-results-count">{filteredCatalog.length} layanan tersedia</span>{query && <button type="button" onClick={() => setQuery('')} className="flex items-center gap-1.5 text-[#ff9b65] hover:text-[#ffc3a0]" data-testid="button-clear-search">Hapus pencarian <X size={13} /></button>}</div>
             </div>
-            {filteredCatalog.length > 0 ? <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{filteredCatalog.map((product, index) => <ProductCard key={product.id} product={product} index={index} onView={() => setSelectedProduct(product)} onOrder={(packageOption) => openOrder(product, packageOption)} />)}</div> : <EmptyState query={query} onClear={() => { setQuery(''); setActiveCategory('Semua'); }} />}
+            {filteredCatalog.length > 0 ? <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{filteredCatalog.map((product, index) => <ProductCard key={product.id} product={product} index={index} onView={() => openProductDetail(product)} />)}</div> : <EmptyState query={query} onClear={() => { setQuery(''); setActiveCategory('Semua'); }} />}
           </div>
         </section>
 
@@ -98,13 +104,13 @@ function App() {
   );
 }
 
-function ProductCard({ product, index, onView, onOrder }: { product: Product; index: number; onView: () => void; onOrder: (packageOption: PackageOption) => void }) {
+function ProductCard({ product, index, onView }: { product: Product; index: number; onView: () => void }) {
   const cheapest = product.packages.reduce((lowest, current) => (current.monthlyPrice ?? current.price) < (lowest.monthlyPrice ?? lowest.price) ? current : lowest, product.packages[0]);
   return <article className={`product-card stagger-in rounded-2xl p-5 ${index % 3 === 1 ? 'delay-1' : index % 3 === 2 ? 'delay-2' : ''}`} data-testid={`card-product-${product.id}`}>
     <div className="flex items-start justify-between gap-4"><div className="flex items-center gap-3"><span className="service-icon">{product.accent}</span><div><h3 className="font-display text-[17px] font-bold tracking-[-.035em] text-[#f8e9dd]" data-testid={`text-product-name-${product.id}`}>{product.service}</h3><p className="mt-0.5 text-[11px] text-[#87756a]">{product.category}</p></div></div>{product.badge && <span className="rounded-md bg-[#3a2519] px-2 py-1 text-[9px] font-bold uppercase tracking-[.08em] text-[#ffae7c]">{product.badge}</span>}</div>
     <div className="card-line mt-5" /><p className="mt-4 min-h-[40px] text-[13px] leading-5 text-[#a79386]">{product.short}</p>
      <div className="mt-5 flex items-end justify-between border-t border-[#332821] pt-4"><div><p className="font-mono-custom text-[9px] uppercase tracking-[.12em] text-[#806e63]">Mulai dari / bulan</p><p className="mt-1 font-display text-[21px] font-bold tracking-[-.04em] text-[#ff9a64]" data-testid={`text-price-${product.id}`}>{formatIDR(cheapest.monthlyPrice ?? cheapest.price)}<span className="ml-1 text-[10px] font-normal tracking-normal text-[#87756a]">{cheapest.cadence === 'per tahun' ? 'per tahun' : 'per bulan'}</span></p></div><button type="button" onClick={onView} className="outline-button rounded-lg border border-[#49362c] px-3 py-2 text-[11px] font-bold text-[#dbc7b9]" data-testid={`button-detail-${product.id}`}>Detail <ArrowRight size={13} className="ml-1 inline" /></button></div>
-    <button type="button" onClick={() => onOrder(cheapest)} className="orange-button mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-[#ff6b2b] py-2.5 text-[12px] font-bold text-[#1a120c]" data-testid={`button-order-${product.id}`}><MessageCircle size={15} /> Order paket termurah</button>
+     <button type="button" onClick={onView} className="orange-button mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-[#ff6b2b] py-2.5 text-[12px] font-bold text-[#1a120c]" data-testid={`button-order-${product.id}`}><MessageCircle size={15} /> Order paket termurah</button>
   </article>;
 }
 
